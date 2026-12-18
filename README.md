@@ -147,6 +147,12 @@ All application APIs are Next.js Route Handlers under `/api` and require a Supab
 - `/api/integrations/gmail/connect|callback`, `/api/webhooks/gmail-pubsub`, `/api/unsubscribe/[token]`
 - `/api/crm/export`, `/api/settings/connectors`, `/api/settings/sync`
 
+## Global Trade Terminal and export offer costing
+
+The `/markets` workspace combines UN Comtrade reporter/partner flows, a stylized route/hotspot map, ranked markets, and value/volume charts. Mirror imports and direct exports show the selected origin corridor; global-demand mode shows importer hotspots and does not imply a specific source corridor. Map pins are available for a curated set of frequent markets; the full market set remains in the ranking table.
+
+The offer builder accepts editable per-MT product, processing, packaging, inland, port, freight, insurance, duty, delivery, contingency, and target gross-margin inputs. FOB includes origin-side costs; CFR adds ocean freight; CIF adds insurance calculated against 110% of the freight-inclusive basis; DDP adds modeled destination duty and delivery costs. Contingency is applied to covered costs and the offer price is solved as `estimated_cost / (1 - target_gross_margin)`—not a markup. Cost assumptions and the estimate are saved with the private CRM quote record, while customer-facing PDFs show the offer price and commercial terms, not internal cost or margin. Estimates are planning aids only; users must verify quotes, tariff bases, taxes, specifications, and Incoterms before issuing an offer.
+
 ## Data-use caveats
 
 No-key market fallback figures are intentionally labeled illustrative, not official trade statistics. Public preview coverage and provider API response schemas/quotas can change. GeoJSON validation checks polygon structure, closure, coordinate bounds/precision, and self-intersection; it does not prove land rights or deforestation-free status. Confirm current regulatory requirements and primary-source records before commercial, customs or legal decisions.

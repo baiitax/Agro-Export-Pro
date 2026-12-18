@@ -1,0 +1,27 @@
+'use client'
+import type {TradeRow} from '@/lib/connectors/comtrade'
+const points:Record<string,[number,number]>={
+ '566':[548,250],'288':[526,251],'384':[538,256],'404':[574,278],'231':[574,261],
+ '840':[195,151],'124':[177,112],'484':[222,190],'076':[300,306],'826':[467,125],'528':[485,132],'276':[494,139],'250':[480,148],'724':[478,164],'380':[501,160],'040':[506,139],'056':[490,137],'752':[515,118],'203':[510,139],'616':[520,145],'208':[525,128],'792':[540,169],'643':[663,123],'156':[736,180],'392':[777,187],'410':[755,184],'356':[650,219],'784':[600,204],'702':[713,275],'360':[736,286],'036':[789,333],'710':[561,340],'818':[564,211],'682':[590,220],'050':[669,224],'458':[705,264],'764':[708,256],'608':[719,281],'170':[270,229],'032':[284,286],'152':[281,258],'600':[295,304],'604':[273,285],'862':[250,258],'554':[813,357],'756':[510,151],'372':[476,131],'352':[529,112],'578':[520,112],'246':[520,111],'704':[720,211],'504':[499,190]
+}
+const land=[
+ 'M80 91 L111 62 174 55 208 73 247 78 270 111 258 133 230 142 220 166 196 178 188 208 163 220 149 253 127 259 111 235 97 202 77 180 64 143Z',
+ 'M246 235 L266 236 290 258 305 292 300 325 285 359 274 385 259 362 255 333 243 308 238 278Z',
+ 'M425 97 L453 77 494 69 525 78 547 67 588 79 614 68 651 81 692 78 737 96 785 104 822 127 861 145 858 174 833 186 805 177 787 196 757 195 742 211 711 209 698 229 676 226 662 212 643 219 630 201 609 200 596 182 574 187 559 169 545 175 528 154 506 155 492 174 473 166 460 146 442 140Z',
+ 'M477 185 L505 188 524 209 531 237 522 260 514 292 499 318 482 297 475 269 467 245 463 215Z',
+ 'M637 228 L673 222 705 235 720 255 747 258 762 276 756 296 730 302 711 290 689 292 671 276 652 272 641 252Z',
+ 'M747 318 L781 315 816 327 833 348 818 366 784 369 755 356Z'
+]
+function color(score:number){return score>=70?'#c6f36b':score>=45?'#72d6a0':'#f0c36b'}
+export function GlobalTradeMap({rows,origin,mode,selectedDest,onSelectMarket}:{rows:TradeRow[];origin:string;mode:string;selectedDest:string;onSelectMarket:(code:string)=>void}){
+ const originPoint=points[origin]||points['566'];const max=Math.max(1,...rows.map(r=>r.trade_value_usd));const plotted=rows.map(r=>({...r,point:points[r.dest_m49]})).filter(r=>r.point)
+ return <div style={{width:'100%',overflow:'hidden',borderRadius:9,background:'radial-gradient(ellipse at 50% 44%,#13221b 0,#0a110e 72%)'}}><svg viewBox="0 0 960 420" role="img" aria-label={mode==='global'?'Global import-demand hotspots':'Trade flows from origin to destination markets'} style={{width:'100%',height:'auto',display:'block',minHeight:240}}>
+ <defs><pattern id="grid" width="48" height="36" patternUnits="userSpaceOnUse"><path d="M48 0H0V36" fill="none" stroke="#1a2a21" strokeWidth=".7"/></pattern><radialGradient id="glow"><stop stopColor="#254731" stopOpacity=".7"/><stop offset="1" stopColor="#0a110e" stopOpacity="0"/></radialGradient></defs>
+ <rect width="960" height="420" fill="url(#grid)"/><ellipse cx="480" cy="205" rx="470" ry="210" fill="url(#glow)"/>
+ {land.map((d,i)=><path key={i} d={d} fill="#1b2b21" stroke="#38503b" strokeWidth="1.2" opacity=".88"/>)}
+ {mode!=='global'&&plotted.map((r,i)=>{const[x,y]=r.point!,[ox,oy]=originPoint;const lift=Math.max(22,Math.abs(x-ox)*.17);const cx=(x+ox)/2,cy=Math.min(y,oy)-lift;return <path key={`route-${r.dest_m49}`} d={`M ${ox} ${oy} Q ${cx} ${cy} ${x} ${y}`} fill="none" stroke={color(r.opportunity_score)} strokeOpacity={selectedDest && selectedDest !== r.dest_m49 ? 0.22 : 0.42} strokeWidth={1+Math.sqrt(r.trade_value_usd/max)*2} strokeDasharray={i%3===0?'none':'4 4'}/>})}
+ {mode!=='global'&&<g><circle cx={originPoint[0]} cy={originPoint[1]} r="15" fill="#c6f36b" fillOpacity=".14"/><circle cx={originPoint[0]} cy={originPoint[1]} r="5" fill="#c6f36b" stroke="#e7ffc0" strokeWidth="2"/><text x={originPoint[0]+10} y={originPoint[1]-10} fill="#d9f9b1" fontSize="10" fontWeight="700">Origin</text></g>}
+ {plotted.map(r=>{const[x,y]=r.point!,radius=5+Math.sqrt(r.trade_value_usd/max)*12,active=!selectedDest||selectedDest===r.dest_m49;return <g key={r.dest_m49} role="button" tabIndex={0} onClick={()=>onSelectMarket(r.dest_m49)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')onSelectMarket(r.dest_m49)}} style={{cursor:'pointer'}} opacity={active?1:.35}><title>{r.country}: ${r.trade_value_usd.toLocaleString()} trade value · score {r.opportunity_score.toFixed(1)}</title><circle cx={x} cy={y} r={radius+5} fill={color(r.opportunity_score)} fillOpacity=".1"/><circle cx={x} cy={y} r={radius} fill={color(r.opportunity_score)} fillOpacity=".76" stroke={selectedDest===r.dest_m49?'#fff':'#d8f3c0'} strokeWidth={selectedDest===r.dest_m49?2:1}/><text x={x+radius+5} y={y+3} fill="#cbd8cc" fontSize="9">{r.country.length>13?r.country.slice(0,12)+'…':r.country}</text></g>})}
+ <g transform="translate(24 380)"><circle cx="0" cy="0" r="4" fill="#c6f36b"/><text x="10" y="4" fill="#93a39a" fontSize="9">High opportunity</text><circle cx="122" cy="0" r="4" fill="#72d6a0"/><text x="132" y="4" fill="#93a39a" fontSize="9">Moderate</text><circle cx="218" cy="0" r="4" fill="#f0c36b"/><text x="228" y="4" fill="#93a39a" fontSize="9">Developing</text><text x="390" y="4" fill="#718178" fontSize="9">Bubble size ∝ reported trade value · Stylized, not a border map</text></g>
+ </svg>{plotted.length<rows.length&&<div style={{padding:'0 12px 10px',fontSize:10,color:'#708076'}}>Map pins shown for {plotted.length} of {rows.length} ranked markets; all markets remain available in the table.</div>}</div>
+}
