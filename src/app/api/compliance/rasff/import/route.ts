@@ -1,0 +1,6 @@
+import {NextRequest,NextResponse} from 'next/server'
+import {z} from 'zod'
+import {requireUser} from '@/lib/supabase/auth'
+import {createAdminClient} from '@/lib/supabase/admin'
+const schema=z.array(z.record(z.string(),z.unknown())).max(10000)
+export async function POST(request:NextRequest){try{await requireUser();const rows=schema.parse(await request.json());const payload=rows.flatMap(row=>{const ref=String(row.external_ref_id||row.reference||'');if(!ref)return[];return[{hs6_code:String(row.hs6_code||'').slice(0,6),origin_iso2:String(row.origin_iso2||'').slice(0,2).toUpperCase()||null,dest_market:'EU',agency:'EU_RASFF',external_ref_id:ref,event_date:row.event_date||null,firm_name:row.firm_name||null,hazard_category:row.hazard_category||row.hazard||null,charge_or_contaminant:row.charge_or_contaminant||null,raw_payload:row}]});const{data,error}=await createAdminClient().from('compliance_alerts').upsert(payload,{onConflict:'external_ref_id'}).select('id');if(error)return NextResponse.json({error:error.message},{status:400});return NextResponse.json({inserted:data?.length||0})}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'RASFF import failed'},{status:e instanceof z.ZodError?400:401})}}

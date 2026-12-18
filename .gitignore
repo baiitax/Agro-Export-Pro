@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env*
+!.env.local.example
+!.env.example
+.turbo/
+coverage/
+.DS_Store
+supabase/.temp/
+*.log
+tsconfig.tsbuildinfo

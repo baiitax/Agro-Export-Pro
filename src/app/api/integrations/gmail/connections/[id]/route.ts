@@ -1,0 +1,6 @@
+import {NextRequest,NextResponse} from 'next/server'
+import {z} from 'zod'
+import {requireUser} from '@/lib/supabase/auth'
+export const runtime='nodejs'
+const schema=z.object({signature_html:z.string().max(10000).optional(),daily_send_cap:z.number().int().min(10).max(150).optional(),min_delay_seconds:z.number().int().min(0).max(3600).optional(),max_delay_seconds:z.number().int().min(0).max(7200).optional(),status:z.enum(['active','paused']).optional()})
+export async function PATCH(req:NextRequest,{params}:{params:Promise<{id:string}>}){try{const{user,supabase}=await requireUser();const{id}=await params;const parsed=schema.safeParse(await req.json());if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message},{status:400});if(parsed.data.min_delay_seconds!==undefined&&parsed.data.max_delay_seconds!==undefined&&parsed.data.max_delay_seconds<parsed.data.min_delay_seconds)return NextResponse.json({error:'Maximum jitter must be at least minimum jitter.'},{status:400});const{error}=await supabase.from('gmail_connections').update(parsed.data).eq('id',id).eq('user_id',user.id);if(error)throw error;return NextResponse.json({ok:true})}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Could not update mailbox'},{status:500})}}

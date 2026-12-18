@@ -1,0 +1,11 @@
+export type TemplateContext=Record<string,string|number|null|undefined>
+export type SendGuard={account?:{do_not_contact?:boolean}|null;contact?:{email?:string|null;email_status?:string|null}|null}
+const escapeHtml=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')
+function resolve(source:string,context:TemplateContext,html=false){const missing:string[]=[];const value=source.replace(/\{\{\s*([a-zA-Z0-9_]+)(?:\|([^{}]*))?\s*\}\}/g,(_match,key:string,fallback:string|undefined)=>{const v=context[key];if(v!==undefined&&v!==null&&String(v).trim()!=='')return html?escapeHtml(String(v)):String(v);if(fallback!==undefined)return html?escapeHtml(fallback):fallback;missing.push(key);return`{{${key}}}`});return{value,missing}}
+export function interpolateTemplate(template:string,context:TemplateContext,mode:'text'|'html'='text'){return resolve(template,context,mode==='html')}
+export function buildPersonalizedMessage(input:{subject:string;text:string;html:string;context:TemplateContext;guard:SendGuard}){
+ const blocked:string[]=[];if(input.guard.account?.do_not_contact)blocked.push('This account is marked do-not-contact.');if(['bounced','unsubscribed'].includes(input.guard.contact?.email_status||''))blocked.push(`Contact email status is ${input.guard.contact?.email_status}.`);if(!input.guard.contact?.email||!/^\S+@\S+\.\S+$/.test(input.guard.contact.email))blocked.push('A valid recipient email address is required.')
+ const subject=resolve(input.subject,input.context);const text=resolve(input.text,input.context);const html=resolve(input.html,input.context,true);const missing=[...new Set([...subject.missing,...text.missing,...html.missing])];if(missing.length)blocked.push(`Missing merge values: ${missing.map(x=>`{{${x}}}`).join(', ')}`)
+ return{subject:subject.value,text:text.value,html:html.value,missing,blocked,ok:blocked.length===0}
+}
+export function withOptOutFooter(text:string,html:string,url:string,enabled=true){if(!enabled)return{text,html};const line=`If you prefer not to receive partnership updates, you can opt out here: ${url}`;return{text:`${text.trim()}\n\n${line}`,html:`${html}<p style="font-size:12px;color:#667085">If you prefer not to receive partnership updates, <a href="${escapeHtml(url)}">opt out here</a>.</p>`}}

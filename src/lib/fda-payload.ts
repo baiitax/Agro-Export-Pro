@@ -1,0 +1,1 @@
+export function fdaPayload(origin:string|undefined,start=0,rows=5000){return{columns:['REFUSAL_CHARGES','PRODUCT_CODE','COUNTRY','FIRM_NAME','REFUSAL_DATE'],filters:origin?[{field:'Country',operator:'equals',value:origin.toUpperCase()}]:[],sort:'REFUSAL_DATE',sortorder:'DESC',start:Math.max(0,start),rows:Math.min(5000,Math.max(1,rows)),returntotalcount:true}}

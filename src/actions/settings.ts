@@ -1,0 +1,7 @@
+'use server'
+import {revalidatePath} from 'next/cache'
+import {z} from 'zod'
+import {requireUser} from '@/lib/supabase/auth'
+import {createAdminClient} from '@/lib/supabase/admin'
+const schema=z.object({provider:z.enum(['comtrade','usda_fas','importyeti','serper','opencorporates','fda_ddapi']),apiKey:z.string().max(2000).optional(),daily_credit_limit:z.number().min(0).max(100000).nullable().optional(),is_enabled:z.boolean().default(true)})
+export async function saveConnectorAction(input:unknown){const parsed=schema.safeParse(input);if(!parsed.success)return{error:parsed.error.issues[0]?.message};const{user,supabase}=await requireUser();const p=parsed.data;if(p.apiKey?.trim()){const admin=createAdminClient();const{error}=await admin.rpc('store_workspace_connector_secret',{p_user_id:user.id,p_provider:p.provider,p_secret:p.apiKey,p_daily_limit:p.daily_credit_limit??null});if(error)return{error:error.message}}else{const{error}=await supabase.from('connector_settings').upsert({user_id:user.id,provider:p.provider,daily_credit_limit:p.daily_credit_limit??null,is_enabled:p.is_enabled},{onConflict:'user_id,provider'});if(error)return{error:error.message}}if(p.apiKey?.trim()){const{error}=await supabase.from('connector_settings').update({daily_credit_limit:p.daily_credit_limit??null,is_enabled:p.is_enabled}).eq('user_id',user.id).eq('provider',p.provider);if(error)return{error:error.message}}revalidatePath('/settings');return{success:true,message:'Connector settings saved securely.'}}

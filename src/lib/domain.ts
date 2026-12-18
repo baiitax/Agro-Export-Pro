@@ -1,0 +1,2 @@
+export function normalizeDomain(input:string|null|undefined):string|null{if(!input?.trim())return null;const value=input.trim();try{const url=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value)?value:`https://${value}`);const host=url.hostname.toLowerCase().replace(/^www\./,'').replace(/\.$/,'');return host.includes('.')?host:null}catch{return null}}
+export function isValidHs6(input:string){return /^\d{6}$/.test(input)}

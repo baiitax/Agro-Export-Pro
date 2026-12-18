@@ -1,0 +1,8 @@
+'use client'
+import {ColumnDef,flexRender,getCoreRowModel,useReactTable} from '@tanstack/react-table'
+type Buyer={id:string;company_name:string;normalized_domain?:string|null;country_iso2?:string|null;crm_stage:string;total_shipments:number;credibility_score:number;discovery_source:string}
+export function BuyerTable({buyers,onOpen}:{buyers:Buyer[];onOpen:(buyer:Buyer)=>void}){
+ const columns:ColumnDef<Buyer>[]=[{accessorKey:'company_name',header:'Buyer',cell:({row})=><><strong>{row.original.company_name}</strong><div className="card-sub">{row.original.normalized_domain||'No domain'}</div></>},{accessorKey:'country_iso2',header:'Country',cell:({getValue})=>getValue()||'—'},{accessorKey:'crm_stage',header:'Stage',cell:({getValue})=><span className="pill">{getValue() as string}</span>},{accessorKey:'total_shipments',header:'Shipments',cell:({getValue})=>getValue()||0},{accessorKey:'credibility_score',header:'Credibility',cell:({getValue})=>`${getValue()||0}/100`},{accessorKey:'discovery_source',header:'Source'}]
+ const table=useReactTable({data:buyers,columns,getCoreRowModel:getCoreRowModel()})
+ return <div className="table-wrap"><table className="table"><thead>{table.getHeaderGroups().map(group=><tr key={group.id}>{group.headers.map(header=><th key={header.id}>{header.isPlaceholder?null:flexRender(header.column.columnDef.header,header.getContext())}</th>)}</tr>)}</thead><tbody>{table.getRowModel().rows.map(row=><tr key={row.id} onClick={()=>onOpen(row.original)} style={{cursor:'pointer'}}>{row.getVisibleCells().map(cell=><td key={cell.id}>{flexRender(cell.column.columnDef.cell,cell.getContext())}</td>)}</tr>)}</tbody></table></div>
+}

@@ -1,0 +1,70 @@
+project_id = "agro-export-finder-pro"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[db.pooler]
+enabled = false
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**", "https://*.vercel.app/**"]
+jwt_expiry = 3600
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+secure_password_change = true
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.magic_link]
+subject = "Your AgroExport Finder sign-in link"
+content_path = "./supabase/templates/magic-link.html"
+
+[storage]
+enabled = true
+file_size_limit = "25MiB"
+
+[functions.sync-trade-flows]
+verify_jwt = false
+[functions.sync-fda-refusals]
+verify_jwt = false
+[functions.harvest-dork-leads]
+verify_jwt = false
+[functions.process-outreach-queue]
+verify_jwt = false
+[functions.sync-gmail-replies]
+verify_jwt = false
+[functions.renew-gmail-watches]
+verify_jwt = false

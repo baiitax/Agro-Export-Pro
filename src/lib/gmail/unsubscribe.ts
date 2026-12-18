@@ -1,0 +1,5 @@
+import 'server-only'
+import {createHmac,timingSafeEqual} from 'node:crypto'
+function secret(){const s=process.env.UNSUBSCRIBE_TOKEN_SECRET||process.env.TOKEN_ENCRYPTION_KEY;if(!s)throw new Error('UNSUBSCRIBE_TOKEN_SECRET or TOKEN_ENCRYPTION_KEY required');return s}
+export function makeUnsubscribeToken(value:{userId:string;accountId:string;contactId:string}){const body=Buffer.from(JSON.stringify(value)).toString('base64url');return`${body}.${createHmac('sha256',secret()).update(body).digest('base64url')}`}
+export function readUnsubscribeToken(token:string){const[body,signature]=token.split('.');if(!body||!signature)throw new Error('Invalid unsubscribe token');const expected=createHmac('sha256',secret()).update(body).digest();const actual=Buffer.from(signature,'base64url');if(expected.length!==actual.length||!timingSafeEqual(expected,actual))throw new Error('Invalid unsubscribe token');return JSON.parse(Buffer.from(body,'base64url').toString()) as {userId:string;accountId:string;contactId:string}}
